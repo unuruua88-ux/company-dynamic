@@ -1,7 +1,12 @@
+'use client';
+
 import Link from 'next/link';
 import { Facebook, Twitter, Linkedin, Mail, Phone, MapPin } from 'lucide-react';
+import { Brand, useSiteSettings } from '@/components/layout/site-settings';
 
 export default function Footer() {
+  const { siteName } = useSiteSettings();
+
   return (
     <footer className="bg-gray-900 text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -9,8 +14,7 @@ export default function Footer() {
           {/* Company Info */}
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg"></div>
-              <span className="text-xl font-bold">Your Company</span>
+              <Brand className="text-xl font-bold" />
             </div>
             <p className="text-gray-300">
               Building excellence through innovative solutions and exceptional service.
@@ -72,7 +76,7 @@ export default function Footer() {
 
         <div className="border-t border-gray-800 mt-8 pt-8 text-center">
           <p className="text-gray-400">
-            © 2024 Your Company. All rights reserved.
+            © {new Date().getFullYear()} {siteName}. All rights reserved.
           </p>
         </div>
       </div>

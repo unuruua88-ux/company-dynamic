@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Building2, FileText, Briefcase, Users, Mail, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/format';
 import AdminLayout from '@/components/admin/admin-layout';
 
 interface DashboardStats {
@@ -15,6 +16,14 @@ interface DashboardStats {
   careers: number;
   applications: number;
   inquiries: number;
+}
+
+interface Activity {
+  id: string;
+  text: string;
+  at: string;
+  href: string;
+  color: string;
 }
 
 export default function AdminDashboard() {
@@ -27,8 +36,11 @@ export default function AdminDashboard() {
     inquiries: 0,
   });
 
+  const [activity, setActivity] = useState<Activity[]>([]);
+
   useEffect(() => {
     loadStats();
+    loadActivity();
   }, []);
 
   const loadStats = async () => {
@@ -53,6 +65,31 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error('Error loading stats:', error);
     }
+  };
+
+  const loadActivity = async () => {
+    const [inquiries, applications, projects, news] = await Promise.all([
+      supabase.from('inquiries').select('id, name, created_at').order('created_at', { ascending: false }).limit(5),
+      supabase.from('applications').select('id, name, created_at').order('created_at', { ascending: false }).limit(5),
+      supabase.from('projects').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(5),
+      supabase.from('news_posts').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(5),
+    ]);
+
+    const items: Activity[] = [
+      ...(inquiries.data ?? []).map((row) => ({
+        id: row.id, text: `Inquiry from ${row.name}`, at: row.created_at, href: '/admin/inquiries', color: 'bg-green-500',
+      })),
+      ...(applications.data ?? []).map((row) => ({
+        id: row.id, text: `Application from ${row.name}`, at: row.created_at, href: '/admin/applications', color: 'bg-yellow-500',
+      })),
+      ...(projects.data ?? []).map((row) => ({
+        id: row.id, text: `Project updated: ${row.title}`, at: row.updated_at, href: '/admin/projects', color: 'bg-blue-500',
+      })),
+      ...(news.data ?? []).map((row) => ({
+        id: row.id, text: `News updated: ${row.title}`, at: row.updated_at, href: '/admin/news', color: 'bg-purple-500',
+      })),
+    ];
+    setActivity(items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5));
   };
 
   const quickActions = [
@@ -136,21 +173,14 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="text-sm">New inquiry received</span>
-                  <span className="text-xs text-gray-500 ml-auto">2h ago</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <span className="text-sm">Project updated</span>
-                  <span className="text-xs text-gray-500 ml-auto">4h ago</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                  <span className="text-sm">New job application</span>
-                  <span className="text-xs text-gray-500 ml-auto">6h ago</span>
-                </div>
+                {activity.length === 0 && <p className="text-sm text-gray-500">No activity yet.</p>}
+                {activity.map((item) => (
+                  <Link key={item.id} href={item.href} className="flex items-center space-x-2 hover:underline">
+                    <div className={`w-2 h-2 flex-shrink-0 rounded-full ${item.color}`}></div>
+                    <span className="text-sm truncate">{item.text}</span>
+                    <span className="text-xs text-gray-500 ml-auto whitespace-nowrap">{formatDate(item.at)}</span>
+                  </Link>
+                ))}
               </div>
             </CardContent>
           </Card>
@@ -162,16 +192,16 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent className="space-y-2">
               <Button asChild variant="outline" className="w-full justify-start">
-                <Link href="/admin/services/new">+ Add New Service</Link>
+                <Link href="/admin/services?new=1">+ Add New Service</Link>
               </Button>
               <Button asChild variant="outline" className="w-full justify-start">
-                <Link href="/admin/projects/new">+ Add New Project</Link>
+                <Link href="/admin/projects?new=1">+ Add New Project</Link>
               </Button>
               <Button asChild variant="outline" className="w-full justify-start">
-                <Link href="/admin/news/new">+ Create News Post</Link>
+                <Link href="/admin/news?new=1">+ Create News Post</Link>
               </Button>
               <Button asChild variant="outline" className="w-full justify-start">
-                <Link href="/admin/careers/new">+ Post Job Opening</Link>
+                <Link href="/admin/careers?new=1">+ Post Job Opening</Link>
               </Button>
             </CardContent>
           </Card>

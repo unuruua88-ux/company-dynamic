@@ -205,10 +205,17 @@ CREATE POLICY "Admin/Editor can read inquiries" ON inquiries
   USING (EXISTS (SELECT 1 FROM roles WHERE roles.user_id = auth.uid() AND roles.role_name IN ('admin', 'editor')));
 
 -- Roles management (admin only)
-CREATE POLICY "Admin can manage roles" ON roles 
-  FOR ALL TO authenticated 
-  USING (EXISTS (SELECT 1 FROM roles WHERE roles.user_id = auth.uid() AND roles.role_name = 'admin'))
-  WITH CHECK (EXISTS (SELECT 1 FROM roles WHERE roles.user_id = auth.uid() AND roles.role_name = 'admin'));
+-- A policy on roles must not query roles directly (infinite recursion),
+-- so the admin check goes through a SECURITY DEFINER function.
+CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+  AS $$ SELECT EXISTS (SELECT 1 FROM public.roles WHERE user_id = auth.uid() AND role_name = 'admin') $$;
+
+CREATE POLICY "Users can read own role" ON roles
+  FOR SELECT TO authenticated USING (user_id = auth.uid());
+
+CREATE POLICY "Admin can manage roles" ON roles
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Insert default settings
 INSERT INTO settings (site_name, primary_color) VALUES ('Your Company', '#2563eb') ON CONFLICT DO NOTHING;

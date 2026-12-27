@@ -4,10 +4,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import Link from 'next/link';
 import { Building2, Users, Award, CheckCircle } from 'lucide-react';
 import Navbar from '@/components/layout/navbar';
+import ContentCard from '@/components/layout/content-card';
 import Footer from '@/components/layout/footer';
+import { supabasePublic } from '@/lib/supabase/public';
+import { Project, Service } from '@/lib/types';
 
-export default function Home() {
-  const services = [
+export default async function Home() {
+  const [servicesRes, projectsRes] = await Promise.all([
+    supabasePublic.from('services').select('*').order('created_at', { ascending: true }).limit(3),
+    supabasePublic.from('projects').select('*').order('created_at', { ascending: false }).limit(3),
+  ]);
+  const services = (servicesRes.data ?? []) as Service[];
+  const projects = (projectsRes.data ?? []) as Project[];
+
+  // Samples are shown until real content is added in the admin panel.
+  const sampleServices = [
     {
       icon: Building2,
       title: 'Construction',
@@ -58,7 +69,16 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {services.map((service, index) => {
+            {services.map((service) => (
+              <ContentCard
+                key={service.id}
+                href={`/services/${service.slug}`}
+                title={service.title}
+                text={service.description}
+                imageUrl={service.cover_image_url}
+              />
+            ))}
+            {services.length === 0 && sampleServices.map((service, index) => {
               const Icon = service.icon;
               return (
                 <Card key={index} className="text-center hover:shadow-lg transition-shadow duration-300">
@@ -113,7 +133,17 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[1, 2, 3].map((project) => (
+            {projects.map((project) => (
+              <ContentCard
+                key={project.id}
+                href={`/projects/${project.slug}`}
+                title={project.title}
+                meta={[project.status, project.location].filter(Boolean).join(' • ')}
+                text={project.description}
+                imageUrl={project.cover_image_url}
+              />
+            ))}
+            {projects.length === 0 && [1, 2, 3].map((project) => (
               <Card key={project} className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
                 <div className="h-48 bg-gray-200">
                   <img

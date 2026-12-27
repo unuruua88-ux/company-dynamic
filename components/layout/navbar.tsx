@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Menu, X, ChevronDown } from 'lucide-react';
+import { Brand } from '@/components/layout/site-settings';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,8 +30,7 @@ export default function Navbar() {
         <div className="flex justify-between h-16">
           <div className="flex items-center">
             <Link href="/" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg"></div>
-              <span className="text-xl font-bold text-gray-900">Your Company</span>
+              <Brand className="text-xl font-bold text-gray-900" />
             </Link>
           </div>
 

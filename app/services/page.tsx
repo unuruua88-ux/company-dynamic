@@ -2,38 +2,45 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Navbar from '@/components/layout/navbar';
+import ContentCard from '@/components/layout/content-card';
 import Footer from '@/components/layout/footer';
-import { Building2, Hammer, Users, Award, CheckCircle, ArrowRight } from 'lucide-react';
+import { Building2, Hammer, Users, Award, CheckCircle } from 'lucide-react';
+import { supabasePublic } from '@/lib/supabase/public';
+import { Service } from '@/lib/types';
 
-export default function ServicesPage() {
-  const services = [
+export default async function ServicesPage() {
+  const { data, error } = await supabasePublic
+    .from('services')
+    .select('*')
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  const services = data as Service[];
+
+  // Shown until the first service is added in the admin panel.
+  const sampleServices = [
     {
       icon: Building2,
       title: 'Construction Services',
       description: 'Complete construction solutions from residential to large-scale commercial projects.',
       features: ['Residential Construction', 'Commercial Buildings', 'Infrastructure', 'Renovation'],
-      slug: 'construction-services',
     },
     {
       icon: Hammer,
       title: 'Engineering Solutions',
       description: 'Professional engineering services with cutting-edge technology and expertise.',
       features: ['Structural Engineering', 'Civil Engineering', 'MEP Design', 'Site Planning'],
-      slug: 'engineering-solutions',
     },
     {
       icon: Users,
       title: 'Project Management',
       description: 'Comprehensive project management ensuring timely delivery and quality results.',
       features: ['Planning & Scheduling', 'Cost Management', 'Quality Control', 'Risk Management'],
-      slug: 'project-management',
     },
     {
       icon: Award,
       title: 'Consulting Services',
       description: 'Expert consulting to guide your projects from concept to successful completion.',
       features: ['Feasibility Studies', 'Design Review', 'Code Compliance', 'Value Engineering'],
-      slug: 'consulting-services',
     },
   ];
 
@@ -55,7 +62,16 @@ export default function ServicesPage() {
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {services.map((service, index) => {
+            {services.map((service) => (
+              <ContentCard
+                key={service.id}
+                href={`/services/${service.slug}`}
+                title={service.title}
+                text={service.description}
+                imageUrl={service.cover_image_url}
+              />
+            ))}
+            {services.length === 0 && sampleServices.map((service, index) => {
               const Icon = service.icon;
               return (
                 <Card key={index} className="h-full hover:shadow-lg transition-shadow duration-300">
@@ -77,13 +93,6 @@ export default function ServicesPage() {
                         </div>
                       ))}
                     </div>
-                    
-                    <Button asChild className="w-full">
-                      <Link href={`/services/${service.slug}`} className="flex items-center justify-center space-x-2">
-                        <span>Learn More</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
                   </CardContent>
                 </Card>
               );

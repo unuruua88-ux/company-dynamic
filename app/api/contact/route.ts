@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { createClient } from '@supabase/supabase-js';
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,16 +12,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data, error } = await supabaseAdmin
+    // The RLS policy lets anyone insert inquiries, so the anon key is enough.
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false } }
+    );
+    const { error } = await supabase
       .from('inquiries')
       .insert({
         name,
         email,
         phone: phone || null,
         message,
-      })
-      .select()
-      .single();
+      });
 
     if (error) {
       console.error('Database error:', error);
@@ -32,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { message: 'Inquiry submitted successfully', data },
+      { message: 'Inquiry submitted successfully' },
       { status: 201 }
     );
   } catch (error) {
